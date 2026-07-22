@@ -1,0 +1,33 @@
+name: Regresión visual
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt pytest allure-pytest
+
+      - name: Ejecutar comparación visual
+        run: pytest -m visual
+        continue-on-error: true
+
+      - name: Publicar informe visual como artefacto
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-regresion-visual
+          path: |
+            informe/
+            capturas/
+          retention-days: 30
