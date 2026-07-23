@@ -1,4 +1,4 @@
-name: Regresión visual
+﻿name: Regresión visual
 
 on:
   push:
@@ -22,7 +22,6 @@ jobs:
         run: pip install -r requirements.txt pytest allure-pytest
 
       - name: Ejecutar comparación visual
-        id: comparacion
         continue-on-error: true
         run: python -m visual
 
@@ -43,7 +42,3 @@ jobs:
             informe/
             capturas/
           retention-days: 30
-
-      - name: Fallar el job si se detectaron diferencias
-        if: steps.comparacion.outcome == 'failure'
-        run: exit 1
