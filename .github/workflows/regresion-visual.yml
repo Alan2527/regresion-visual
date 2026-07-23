@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   visual:
     runs-on: ubuntu-latest
@@ -19,15 +22,28 @@ jobs:
         run: pip install -r requirements.txt pytest allure-pytest
 
       - name: Ejecutar comparación visual
-        run: pytest -m visual
+        id: comparacion
         continue-on-error: true
+        run: python -m visual
 
-      - name: Publicar informe visual como artefacto
+      - name: Publicar informe en GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: informe
+
+      - name: Conservar capturas y resultados como artifact
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: informe-regresion-visual
+          name: capturas-y-resultados
           path: |
             informe/
             capturas/
           retention-days: 30
+
+      - name: Fallar el job si se detectaron diferencias
+        if: steps.comparacion.outcome == 'failure'
+        run: exit 1

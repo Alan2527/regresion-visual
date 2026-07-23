@@ -1,4 +1,4 @@
-"""Captura de pantallas de ambas 'versiones' del sitio (base y candidata)."""
+"""Captura de pantallas y de estilos computados de ambas 'versiones' del sitio."""
 import os
 
 from selenium import webdriver
@@ -37,11 +37,36 @@ def _altura_total(driver):
     )
 
 
+_JS_EXTRAER_ESTILO = """
+const el = document.querySelector(arguments[0]);
+if (!el) return null;
+const cs = getComputedStyle(el);
+const rect = el.getBoundingClientRect();
+const props = {};
+arguments[1].forEach(p => props[p] = cs.getPropertyValue(p));
+return {props: props, rect: {x: rect.x, y: rect.y, w: rect.width, h: rect.height}};
+"""
+
+
+def extraer_estilos(driver, selectores):
+    """Extrae propiedades CSS computadas y posición en pantalla de cada selector.
+
+    Devuelve {selector: {"props": {...}, "rect": {...}}}, omitiendo selectores
+    cuyo elemento no existe en el DOM.
+    """
+    resultado = {}
+    for selector in selectores:
+        datos = driver.execute_script(_JS_EXTRAER_ESTILO, selector, config.PROPIEDADES_CSS)
+        if datos is not None:
+            resultado[selector] = datos
+    return resultado
+
+
 def capturar_version(usuario, etiqueta):
-    """Captura todas las páginas configuradas para un usuario y devuelve las rutas."""
+    """Captura pantallas y estilos de todas las páginas configuradas para un usuario."""
     destino = os.path.join(config.DIR_CAPTURAS, etiqueta)
     os.makedirs(destino, exist_ok=True)
-    rutas = {}
+    capturas = {}
     driver = _driver()
     try:
         _login(driver, usuario)
@@ -50,14 +75,17 @@ def capturar_version(usuario, etiqueta):
             WebDriverWait(driver, 10).until(
                 EC.visibility_of_element_located((By.CSS_SELECTOR, ".title"))
             )
-            # Ajusta la ventana a la altura total para lograr captura de página completa
             driver.set_window_size(config.VENTANA[0], max(_altura_total(driver), config.VENTANA[1]))
+
+            selectores = list(config.ELEMENTOS_A_INSPECCIONAR.get(nombre, {}).keys())
+            estilos = extraer_estilos(driver, selectores)
+
             archivo = os.path.join(destino, f"{nombre}.png")
             driver.save_screenshot(archivo)
-            rutas[nombre] = archivo
+            capturas[nombre] = {"screenshot": archivo, "estilos": estilos}
     finally:
         driver.quit()
-    return rutas
+    return capturas
 
 
 def capturar_ambas_versiones():

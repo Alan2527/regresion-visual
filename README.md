@@ -5,22 +5,22 @@
 ![Selenium](https://img.shields.io/badge/Selenium-4.x-green)
 ![Pillow](https://img.shields.io/badge/Pillow-10.x-purple)
 
-Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio, las compara pixel a pixel y genera un informe HTML con las **diferencias marcadas en rojo**, lado a lado.
+Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio, las compara **pixel a pixel** y también a nivel de **propiedades CSS computadas por elemento** (font-size, color, márgenes, dimensiones...), y genera un informe interactivo donde cada diferencia estructural se puede clickear para resaltarla sobre la captura.
 
-> Réplica pública de una técnica que implementé profesionalmente para validar despliegues:
-> comparar la versión **promovida** (estable) contra la **candidata** antes de cada release,
-> detectando automáticamente regresiones visuales que escapan a la revisión manual.
+📊 **[Ver el último informe en vivo →](https://alan2527.github.io/regresion-visual/)**
+
+> Réplica pública, en una versión más simple y sin backend, del motor de VRT (Visual Regression Testing) que construí en **[QAVision](https://github.com/Alan2527/QAVision)** — una suite propia de auditoría de calidad con FastAPI + Playwright + Supabase. Acá el foco está en el motor de comparación en sí: mismo enfoque de diff estructural + resaltado interactivo, aplicado con Selenium y Pillow sobre un sitio público.
 
 ## Cómo simula dos versiones
 
-[SauceDemo](https://www.saucedemo.com) renderiza el mismo sitio con defectos visuales plantados para el usuario `problem_user`. Eso permite tratar a `standard_user` como **versión base** y a `problem_user` como **versión candidata** — el equivalente exacto de comparar producción contra un release candidate.
+[SauceDemo](https://www.saucedemo.com) renderiza el mismo sitio con defectos plantados para el usuario `problem_user`. Eso permite tratar a `standard_user` como **versión base** y a `problem_user` como **versión candidata** — el equivalente a comparar producción contra un release candidate antes de cada deploy.
 
 ## Qué demuestra este proyecto
 
-- **Captura de página completa** normalizada (viewport fijo, sin scrollbars, escala 1:1) para comparaciones estables.
-- **Diff pixel a pixel con doble umbral**: sensibilidad por pixel (evita falsos positivos por anti-aliasing) y tolerancia porcentual por página.
-- **Diferencias resaltadas**: máscara roja sobre las zonas cambiadas + bounding box, sobre la captura candidata.
-- **Informe HTML autocontenido**: base | candidata | diff lado a lado, con porcentaje de cambio y veredicto por página.
+- **Diff de píxeles con doble umbral**: sensibilidad por pixel (evita falsos positivos por anti-aliasing) y tolerancia porcentual por página.
+- **Diff estructural de CSS**: para un set de elementos clave por página, extrae propiedades computadas (`getComputedStyle`) y su posición (`getBoundingClientRect`) en ambas versiones, y reporta qué cambió — no solo *que* algo cambió, sino *qué propiedad* y *con qué valores*.
+- **Resaltado interactivo**: cada diferencia de CSS es clickeable en el informe y dibuja un recuadro sobre la zona exacta de la imagen, usando la posición capturada del elemento.
+- **Informe publicado automáticamente**: cada push corre la comparación y publica el resultado en GitHub Pages, sin pasos manuales.
 - **Doble modo de uso**: como suite de Pytest (con adjuntos en Allure) o como herramienta CLI para pipelines (`python -m visual`, exit code 1 si hay diferencias).
 
 ## Uso
@@ -35,24 +35,17 @@ python -m visual
 pytest -m visual
 ```
 
-El informe queda en `informe/index.html`:
-
-| Página | Resultado esperado |
-|---|---|
-| Inventario | 🔴 Diferencias detectadas (imágenes rotas de `problem_user`) |
-| Carrito | 🟢 Sin cambios |
-
 ## Estructura
 
 ```
 ├── visual/
-│   ├── capturador.py     # Login y captura normalizada de ambas versiones
-│   ├── comparador.py     # Diff pixel a pixel + marcado de diferencias
-│   ├── informe.py        # Informe HTML lado a lado
-│   ├── config.py         # Usuarios, páginas, umbrales
+│   ├── capturador.py     # Login, captura de pantalla y extracción de estilos CSS por elemento
+│   ├── comparador.py     # Diff de píxeles + diff estructural de CSS
+│   ├── informe.py        # Informe HTML interactivo (resaltado por click)
+│   ├── config.py         # Usuarios, páginas, elementos a inspeccionar, umbrales
 │   └── __main__.py       # Modo CLI para pipelines
 ├── tests/                # La misma comparación como suite de Pytest
-└── .github/workflows/    # CI: ejecuta y publica el informe como artefacto
+└── .github/workflows/    # CI: ejecuta y publica el informe en GitHub Pages
 ```
 
 ---

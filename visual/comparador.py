@@ -1,6 +1,6 @@
-"""Comparación pixel a pixel entre versiones, con diferencias resaltadas en rojo."""
+"""Comparación entre versiones: diff de píxeles + diff estructural de CSS."""
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from PIL import Image, ImageChops, ImageDraw
 
@@ -13,6 +13,7 @@ class ResultadoComparacion:
     porcentaje_diferencia: float
     imagen_diff: str
     supera_umbral: bool
+    diferencias_css: list = field(default_factory=list)
 
 
 def _igualar_tamanios(a, b):
@@ -21,14 +22,13 @@ def _igualar_tamanios(a, b):
     return a.crop((0, 0, ancho, alto)), b.crop((0, 0, ancho, alto))
 
 
-def comparar_pagina(pagina, ruta_base, ruta_candidata):
-    """Compara dos capturas y genera una imagen con las diferencias marcadas."""
+def comparar_pixeles(pagina, ruta_base, ruta_candidata):
+    """Compara dos capturas pixel a pixel y genera una imagen con las diferencias marcadas."""
     base = Image.open(ruta_base).convert("RGB")
     candidata = Image.open(ruta_candidata).convert("RGB")
     base, candidata = _igualar_tamanios(base, candidata)
 
     diferencia = ImageChops.difference(base, candidata)
-    # Máscara binaria: píxeles cuya diferencia supera el umbral
     mascara = diferencia.convert("L").point(
         lambda v: 255 if v > config.UMBRAL_PIXEL else 0
     )
@@ -37,7 +37,6 @@ def comparar_pagina(pagina, ruta_base, ruta_candidata):
     total = mascara.width * mascara.height
     porcentaje = round(pixeles_cambiados * 100.0 / total, 3)
 
-    # Marca en rojo las zonas cambiadas sobre la versión candidata
     marcada = candidata.copy()
     rojo = Image.new("RGB", marcada.size, (220, 30, 30))
     marcada = Image.composite(rojo, marcada, mascara)
@@ -48,9 +47,56 @@ def comparar_pagina(pagina, ruta_base, ruta_candidata):
     ruta_diff = os.path.join(config.DIR_CAPTURAS, "diff", f"{pagina}.png")
     marcada.save(ruta_diff)
 
+    return porcentaje, ruta_diff
+
+
+def comparar_estilos(pagina, estilos_base, estilos_candidata):
+    """Compara las propiedades CSS computadas y la posición de cada elemento inspeccionado.
+
+    Devuelve una lista de diferencias estructurales, cada una con la posición del
+    elemento en la versión candidata (para poder resaltarla sobre la imagen).
+    """
+    etiquetas = config.ELEMENTOS_A_INSPECCIONAR.get(pagina, {})
+    diferencias = []
+
+    for selector, etiqueta in etiquetas.items():
+        en_base = estilos_base.get(selector)
+        en_candidata = estilos_candidata.get(selector)
+
+        if en_base and not en_candidata:
+            diferencias.append({
+                "tipo": "ausente", "elemento": etiqueta,
+                "descripcion": "El elemento no se encontró en la versión candidata",
+                "rect": {},
+            })
+            continue
+        if not en_base or not en_candidata:
+            continue
+
+        rect = en_candidata["rect"]
+        for prop in config.PROPIEDADES_CSS:
+            valor_base = en_base["props"].get(prop)
+            valor_candidata = en_candidata["props"].get(prop)
+            if valor_base != valor_candidata:
+                diferencias.append({
+                    "tipo": "cambio_css", "elemento": etiqueta, "propiedad": prop,
+                    "base": valor_base, "candidata": valor_candidata, "rect": rect,
+                })
+
+    return diferencias
+
+
+def comparar_pagina(pagina, captura_base, captura_candidata):
+    porcentaje, ruta_diff = comparar_pixeles(
+        pagina, captura_base["screenshot"], captura_candidata["screenshot"]
+    )
+    diferencias_css = comparar_estilos(
+        pagina, captura_base["estilos"], captura_candidata["estilos"]
+    )
     return ResultadoComparacion(
         pagina=pagina,
         porcentaje_diferencia=porcentaje,
         imagen_diff=ruta_diff,
         supera_umbral=porcentaje > config.UMBRAL_PORCENTAJE,
+        diferencias_css=diferencias_css,
     )

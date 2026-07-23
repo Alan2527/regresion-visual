@@ -1,7 +1,8 @@
 """Punto de entrada: python -m visual
 
-Captura ambas versiones, compara página por página y genera el informe HTML.
-Termina con código 1 si alguna página supera el umbral (pensado para CI).
+Captura ambas versiones, compara imagen y CSS estructural página por página,
+y genera el informe HTML. Termina con código 1 si alguna página supera el
+umbral de píxeles (pensado para CI).
 """
 import sys
 
@@ -19,7 +20,8 @@ def main():
     for pagina in config.PAGINAS:
         resultado = comparar_pagina(pagina, base[pagina], candidata[pagina])
         estado = "DIFERENCIAS" if resultado.supera_umbral else "ok"
-        print(f"  {pagina}: {resultado.porcentaje_diferencia}% de diferencia [{estado}]")
+        print(f"  {pagina}: {resultado.porcentaje_diferencia}% de píxeles [{estado}], "
+              f"{len(resultado.diferencias_css)} diferencias de CSS")
         resultados.append(resultado)
 
     informe = generar(resultados, base, candidata)

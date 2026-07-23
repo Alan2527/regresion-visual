@@ -1,6 +1,7 @@
 """Regresión visual como suite de Pytest.
 
-Compara la versión base (standard_user) contra la candidata (problem_user).
+Compara la versión base (standard_user) contra la candidata (problem_user),
+tanto a nivel de píxeles como de propiedades CSS estructurales por elemento.
 SauceDemo planta defectos visuales en problem_user, por lo que la detección
 de diferencias en inventario es el comportamiento esperado de la herramienta:
 se documenta como xfail estricto.
@@ -40,6 +41,13 @@ class TestRegresionVisual:
         with open(resultado.imagen_diff, "rb") as archivo:
             allure.attach(archivo.read(), name=f"diff_{pagina}",
                           attachment_type=allure.attachment_type.PNG)
+        if resultado.diferencias_css:
+            resumen = "\n".join(
+                f"- {d['elemento']}: {d.get('propiedad', d.get('descripcion'))}"
+                for d in resultado.diferencias_css
+            )
+            allure.attach(resumen, name=f"diferencias_css_{pagina}",
+                          attachment_type=allure.attachment_type.TEXT)
         return resultado
 
     @allure.title("BUG: el inventario de la versión candidata difiere de la base")
