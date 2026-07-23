@@ -37,29 +37,57 @@ def _altura_total(driver):
     )
 
 
-_JS_EXTRAER_ESTILO = """
-const el = document.querySelector(arguments[0]);
-if (!el) return null;
-const cs = getComputedStyle(el);
-const rect = el.getBoundingClientRect();
-const props = {};
-arguments[1].forEach(p => props[p] = cs.getPropertyValue(p));
-return {props: props, rect: {x: rect.x, y: rect.y, w: rect.width, h: rect.height}};
+_JS_EXTRAER_ELEMENTOS = """
+function ruta(el, raiz) {
+  const partes = [];
+  let actual = el;
+  while (actual && actual !== raiz) {
+    const padre = actual.parentElement;
+    if (!padre) break;
+    const hermanos = Array.from(padre.children).filter(h => h.tagName === actual.tagName);
+    const idx = hermanos.indexOf(actual) + 1;
+    partes.unshift(actual.tagName.toLowerCase() + ':nth-of-type(' + idx + ')');
+    actual = padre;
+  }
+  return partes.join(' > ');
+}
+const raiz = document.querySelector(arguments[0]);
+if (!raiz) return [];
+const tags = arguments[1];
+const propiedades = arguments[2];
+const elementos = Array.from(raiz.querySelectorAll(tags.join(',')));
+return elementos.map(el => {
+  const rect = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const props = {};
+  propiedades.forEach(p => props[p] = cs.getPropertyValue(p));
+  return {
+    ruta: ruta(el, raiz),
+    tag: el.tagName.toLowerCase(),
+    id: el.id || '',
+    clase: (typeof el.className === 'string') ? el.className : '',
+    texto: (el.textContent || '').trim().slice(0, 40),
+    rect: {x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height)},
+    props: props,
+  };
+});
 """
 
 
-def extraer_estilos(driver, selectores):
-    """Extrae propiedades CSS computadas y posición en pantalla de cada selector.
+def extraer_elementos(driver, contenedor_selector, tags, propiedades_css):
+    """Recorre TODOS los elementos (divs, botones, imágenes, links, etc.) dentro
+    del contenedor indicado y extrae su posición/tamaño renderizado real
+    (getBoundingClientRect) más un set de propiedades CSS computadas.
 
-    Devuelve {selector: {"props": {...}, "rect": {...}}}, omitiendo selectores
-    cuyo elemento no existe en el DOM.
+    Cada elemento se identifica por una "ruta" estable (cadena de nth-of-type
+    relativa al contenedor), lo que permite emparejar el mismo elemento entre
+    la versión base y la candidata sin depender de una lista de selectores
+    elegida a mano.
+
+    Devuelve {ruta: {"tag":..., "id":..., "clase":..., "texto":..., "rect": {...}, "props": {...}}}.
     """
-    resultado = {}
-    for selector in selectores:
-        datos = driver.execute_script(_JS_EXTRAER_ESTILO, selector, config.PROPIEDADES_CSS)
-        if datos is not None:
-            resultado[selector] = datos
-    return resultado
+    datos = driver.execute_script(_JS_EXTRAER_ELEMENTOS, contenedor_selector, tags, propiedades_css)
+    return {d["ruta"]: d for d in (datos or [])}
 
 
 def capturar_version(usuario, etiqueta):
@@ -77,12 +105,12 @@ def capturar_version(usuario, etiqueta):
             )
             driver.set_window_size(config.VENTANA[0], max(_altura_total(driver), config.VENTANA[1]))
 
-            selectores = list(config.ELEMENTOS_A_INSPECCIONAR.get(nombre, {}).keys())
-            estilos = extraer_estilos(driver, selectores)
+            contenedor = config.CONTENEDORES.get(nombre, "body")
+            elementos = extraer_elementos(driver, contenedor, config.TAGS_A_INSPECCIONAR, config.PROPIEDADES_CSS)
 
             archivo = os.path.join(destino, f"{nombre}.png")
             driver.save_screenshot(archivo)
-            capturas[nombre] = {"screenshot": archivo, "estilos": estilos}
+            capturas[nombre] = {"screenshot": archivo, "elementos": elementos}
     finally:
         driver.quit()
     return capturas

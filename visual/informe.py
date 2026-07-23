@@ -49,9 +49,14 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 .diff-row.clickeable {{ cursor:pointer; transition:.15s; }}
 .diff-row.clickeable:hover {{ background:rgba(250,204,21,.05); }}
 .diff-row.activo {{ background:rgba(250,204,21,.08); }}
-.fila-head {{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }}
+.fila-head {{ display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }}
 .num-badge {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#dc1e1e; min-width:18px; height:18px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; }}
 .el-tag {{ font-family:'DM Mono',monospace; font-size:11px; font-weight:700; color:#fff; }}
+.tipo-tag {{ font-family:'DM Mono',monospace; font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:4px; border:1px solid; }}
+.tipo-tag.geometria {{ color:#eab308; background:rgba(234,179,8,.1); border-color:rgba(234,179,8,.3); }}
+.tipo-tag.cambio_css {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }}
+.tipo-tag.visual {{ color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }}
+.tipo-tag.ausente {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
 .visual-nota {{ font-family:'DM Mono',monospace; font-size:10px; color:#f87171; }}
 .prop-tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; min-width:100px; display:inline-block; }}
 .valores {{ display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }}
@@ -134,13 +139,20 @@ SECCION = """<div class="card">
   </div>
 </div>"""
 
+TIPO_LABELS = {
+    "geometria": "Tamaño / posición",
+    "cambio_css": "Estilo",
+    "visual": "Visual",
+    "ausente": "Ausente",
+}
+
 FILA_CAMBIO = """<div class="diff-row clickeable" data-pagina="{pagina}" data-idx="{idx}" onclick="resaltar('{pagina}',{idx})">
-  <div class="fila-head"><span class="num-badge">{numero}</span><span class="el-tag">{elemento}</span></div>
+  <div class="fila-head"><span class="num-badge">{numero}</span><span class="el-tag">{elemento}</span><span class="tipo-tag {tipo}">{tipo_label}</span></div>
   {detalle}
 </div>"""
 
 FILA_AUSENTE = """<div class="diff-row" data-pagina="{pagina}" data-idx="{idx}">
-  <div class="fila-head"><span class="num-badge">—</span><span class="el-tag">{elemento}</span></div>
+  <div class="fila-head"><span class="num-badge">—</span><span class="el-tag">{elemento}</span><span class="tipo-tag ausente">Ausente</span></div>
   <span class="prop-tag">{descripcion}</span>
 </div>"""
 
@@ -162,6 +174,7 @@ def _fila(pagina, idx, d):
         return FILA_AUSENTE.format(pagina=pagina, idx=idx, elemento=d["elemento"], descripcion=d["descripcion"])
     return FILA_CAMBIO.format(
         pagina=pagina, idx=idx, numero=d.get("numero", "—"), elemento=d["elemento"],
+        tipo=d["tipo"], tipo_label=TIPO_LABELS.get(d["tipo"], d["tipo"]),
         detalle=_detalle_cambios(d["cambios_css"]),
     )
 

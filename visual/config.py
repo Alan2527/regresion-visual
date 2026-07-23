@@ -16,30 +16,29 @@ PAGINAS = {
     "carrito": "cart.html",
 }
 
-# Elementos clave a inspeccionar por página: selector CSS → etiqueta legible.
-# Sobre cada uno se extraen propiedades CSS computadas y su posición en pantalla,
-# para poder detectar diferencias estructurales (no solo de píxeles) y resaltarlas.
-ELEMENTOS_A_INSPECCIONAR = {
-    "inventario": {
-        ".title": "Título de página",
-        ".product_sort_container": "Selector de orden",
-        ".inventory_item:nth-of-type(1) .inventory_item_name": "Nombre — producto 1",
-        ".inventory_item:nth-of-type(1) .inventory_item_price": "Precio — producto 1",
-        ".inventory_item:nth-of-type(1) button": "Botón agregar al carrito — producto 1",
-        ".inventory_item:nth-of-type(1) .inventory_item_img img": "Imagen — producto 1",
-        ".shopping_cart_link": "Ícono del carrito",
-    },
-    "carrito": {
-        ".title": "Título de página",
-        "#checkout": "Botón checkout",
-        "#continue-shopping": "Botón seguir comprando",
-    },
+# Contenedor raíz dentro del cual se escanean automáticamente los elementos de
+# cada página (en vez de una lista fija a mano): todo lo que esté ahí adentro
+# se inspecciona.
+CONTENEDORES = {
+    "inventario": "#inventory_container",
+    "carrito": ".cart_list",
 }
 
-# Propiedades CSS computadas que se comparan entre versiones para cada elemento.
+# Etiquetas HTML que se recorren dentro del contenedor. Cualquier div, botón,
+# imagen, link, input, etc. que cambie de tamaño o posición entre versiones
+# queda marcado — no solo un puñado de elementos elegidos a mano.
+TAGS_A_INSPECCIONAR = [
+    "div", "button", "img", "a", "input", "span", "h1", "h2", "h3", "p", "li",
+]
+
+# Tolerancia en píxeles antes de considerar que un ancho/alto/posición
+# realmente cambió (evita falsos positivos por redondeo de subpíxel).
+UMBRAL_GEOMETRIA_PX = 3
+
+# Propiedades CSS computadas adicionales que también se comparan por elemento
+# (más allá de ancho/alto/posición, que se comparan siempre de forma directa).
 PROPIEDADES_CSS = [
-    "font-size", "font-weight", "color", "background-color",
-    "padding", "margin", "display", "opacity", "border-radius", "width", "height",
+    "font-size", "font-weight", "color", "background-color", "display", "opacity",
 ]
 
 VENTANA = (1400, 1000)

@@ -1,8 +1,10 @@
-"""Comparación entre versiones: diferencias detectadas por elemento (div), no
-sobre la imagen entera. Para cada elemento inspeccionado (config.ELEMENTOS_A_INSPECCIONAR)
-se revisa si su región tiene píxeles distintos y/o propiedades CSS computadas
-distintas, y solo esos elementos concretos se marcan con un recuadro rojo
-numerado sobre la captura.
+"""Comparación entre versiones: para cada elemento real de la página (div,
+botón, imagen, link, etc. dentro del contenedor inspeccionado) se compara su
+ancho, alto y posición renderizados (getBoundingClientRect), más un set de
+propiedades CSS computadas. Solo los elementos que realmente cambiaron se
+marcan con un recuadro rojo numerado sobre la captura — esto es lo que
+importa en una regresión visual: qué componente se movió, se achicó/agrandó,
+o desapareció, no un recuadro genérico sobre "algo cambió en la pantalla".
 """
 import os
 from dataclasses import dataclass, field
@@ -19,6 +21,10 @@ class ResultadoComparacion:
     imagen_diff: str
     supera_umbral: bool
     diferencias_css: list = field(default_factory=list)
+
+
+CAMPOS_GEOMETRIA = (("w", "ancho"), ("h", "alto"), ("x", "posición X"), ("y", "posición Y"))
+PROPIEDADES_GEOMETRIA = {nombre for _, nombre in CAMPOS_GEOMETRIA}
 
 
 def _igualar_tamanios(a, b):
@@ -41,6 +47,19 @@ def _caja_desde_rect(rect, ancho_max, alto_max):
     return (x0, y0, x1, y1)
 
 
+def _etiqueta_legible(info):
+    partes = [info["tag"]]
+    if info.get("id"):
+        partes.append(f'#{info["id"]}')
+    elif info.get("clase"):
+        primera_clase = info["clase"].split()[0]
+        partes.append(f'.{primera_clase}')
+    etiqueta = "".join(partes)
+    if info.get("texto"):
+        etiqueta += f' "{info["texto"]}"'
+    return etiqueta
+
+
 def comparar_pixeles(ruta_base, ruta_candidata):
     """Compara dos capturas pixel a pixel. Devuelve la imagen candidata (para
     dibujar sobre ella), la máscara de píxeles distintos y el % total de la página.
@@ -61,50 +80,66 @@ def comparar_pixeles(ruta_base, ruta_candidata):
     return candidata, mascara, porcentaje
 
 
-def comparar_elementos(pagina, mascara, estilos_base, estilos_candidata):
-    """Compara cada elemento inspeccionado entre versiones: propiedades CSS
-    computadas y si su región concreta de la imagen contiene píxeles distintos.
-    Así la diferencia queda asociada a un div/elemento real de la página, en
-    lugar de un único recuadro genérico sobre todo lo que cambió en pantalla.
+def comparar_elementos(mascara, elementos_base, elementos_candidata):
+    """Compara TODOS los elementos escaneados entre versiones: ancho, alto y
+    posición renderizados (siempre) más propiedades CSS computadas. Un
+    elemento se marca como diferente si su tamaño/posición cambió más que
+    config.UMBRAL_GEOMETRIA_PX, si alguna propiedad CSS cambió, o si no
+    hubo cambio "medible" pero sí hay píxeles distintos dentro de su región.
     """
-    etiquetas = config.ELEMENTOS_A_INSPECCIONAR.get(pagina, {})
     diferencias = []
 
-    for selector, etiqueta in etiquetas.items():
-        en_base = estilos_base.get(selector)
-        en_candidata = estilos_candidata.get(selector)
+    for ruta, en_base in elementos_base.items():
+        en_candidata = elementos_candidata.get(ruta)
+        etiqueta = _etiqueta_legible(en_base)
 
-        if en_base and not en_candidata:
+        if not en_candidata:
             diferencias.append({
-                "tipo": "ausente", "elemento": etiqueta, "selector": selector,
-                "descripcion": "El elemento no se encontró en la versión candidata",
+                "tipo": "ausente", "elemento": etiqueta, "ruta": ruta,
+                "descripcion": "El elemento ya no está presente en la versión candidata",
                 "rect": None, "cambios_css": [],
             })
             continue
-        if not en_base or not en_candidata:
-            continue
 
-        cambios_css = []
+        rect_base, rect_candidata = en_base["rect"], en_candidata["rect"]
+        cambios = []
+
+        for campo, nombre in CAMPOS_GEOMETRIA:
+            delta = abs(rect_base[campo] - rect_candidata[campo])
+            if delta > config.UMBRAL_GEOMETRIA_PX:
+                cambios.append({
+                    "propiedad": nombre,
+                    "base": f'{rect_base[campo]}px',
+                    "candidata": f'{rect_candidata[campo]}px',
+                })
+
         for prop in config.PROPIEDADES_CSS:
             valor_base = en_base["props"].get(prop)
             valor_candidata = en_candidata["props"].get(prop)
             if valor_base != valor_candidata:
-                cambios_css.append({"propiedad": prop, "base": valor_base, "candidata": valor_candidata})
+                cambios.append({"propiedad": prop, "base": valor_base, "candidata": valor_candidata})
 
-        rect = en_candidata["rect"]
         cambio_visual = False
-        if _rect_valido(rect):
-            caja = _caja_desde_rect(rect, mascara.width, mascara.height)
+        if not cambios:
+            caja = _caja_desde_rect(rect_candidata, mascara.width, mascara.height)
             if caja:
                 cambio_visual = mascara.crop(caja).getbbox() is not None
 
-        if cambios_css or cambio_visual:
-            diferencias.append({
-                "tipo": "cambio_css" if cambios_css else "visual",
-                "elemento": etiqueta, "selector": selector,
-                "rect": rect if _rect_valido(rect) else None,
-                "cambios_css": cambios_css,
-            })
+        if not cambios and not cambio_visual:
+            continue
+
+        if any(c["propiedad"] in PROPIEDADES_GEOMETRIA for c in cambios):
+            tipo = "geometria"
+        elif cambios:
+            tipo = "cambio_css"
+        else:
+            tipo = "visual"
+
+        diferencias.append({
+            "tipo": tipo, "elemento": etiqueta, "ruta": ruta,
+            "rect": rect_candidata if _rect_valido(rect_candidata) else None,
+            "cambios_css": cambios,
+        })
 
     return diferencias
 
@@ -148,7 +183,7 @@ def comparar_pagina(pagina, captura_base, captura_candidata):
         captura_base["screenshot"], captura_candidata["screenshot"]
     )
     diferencias = comparar_elementos(
-        pagina, mascara, captura_base["estilos"], captura_candidata["estilos"]
+        mascara, captura_base["elementos"], captura_candidata["elementos"]
     )
     marcada = marcar_diferencias(candidata_img, diferencias)
 
