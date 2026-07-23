@@ -1,5 +1,6 @@
-"""Informe HTML de regresión visual: diff de imagen + diferencias CSS estructurales,
-con panel interactivo para resaltar cada diferencia sobre la captura.
+"""Informe HTML de regresión visual: cada diferencia real se detecta por
+elemento (div) y se marca con un recuadro rojo numerado sobre la captura;
+la lista clickeable de diferencias se muestra a la derecha de la imagen.
 """
 import json
 import os
@@ -20,7 +21,7 @@ PLANTILLA = """<!DOCTYPE html>
 body {{ font-family:'DM Sans',sans-serif; background:#000; color:var(--text); }}
 .font-title {{ font-family:'Syne',sans-serif; }}
 .font-mono {{ font-family:'DM Mono',monospace; }}
-.wrap {{ max-width:1280px; margin:0 auto; padding:48px 32px; }}
+.wrap {{ max-width:1400px; margin:0 auto; padding:48px 32px; }}
 h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em; }}
 .meta {{ font-family:'DM Mono',monospace; font-size:12px; color:#666; display:flex; align-items:center; gap:8px; margin-bottom:34px; }}
 .dot {{ width:8px; height:8px; border-radius:50%; background:var(--green); }}
@@ -32,40 +33,42 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 .badge.ok {{ color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }}
 .badge.falla {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.3); }}
 
-.panel-master {{ padding:26px; }}
-.panel-master .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.25em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:12px; text-align:center; }}
+.panel-diff {{ display:grid; grid-template-columns:1.4fr 1fr; gap:20px; padding:26px; align-items:start; }}
+.panel-diff .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.25em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:12px; }}
 .img-checker {{ background-image:linear-gradient(45deg,#0a0a0a 25%,transparent 25%),linear-gradient(-45deg,#0a0a0a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#0a0a0a 75%),linear-gradient(-45deg,transparent 75%,#0a0a0a 75%);
-  background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; border-radius:10px; overflow:auto; max-height:640px; position:relative; border:1px solid var(--border); margin:0 auto; max-width:820px; }}
+  background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; border-radius:10px; overflow:auto; max-height:680px; position:relative; border:1px solid var(--border); }}
 .img-wrap {{ position:relative; }}
 .img-wrap img {{ width:100%; display:block; }}
 .img-wrap canvas {{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }}
-.hint {{ font-family:'DM Mono',monospace; font-size:9px; color:#eab308; margin-top:10px; text-align:center; }}
+.hint {{ font-family:'DM Mono',monospace; font-size:9px; color:#eab308; margin-top:10px; }}
 
-.side-by-side {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 26px 26px; }}
-.side-by-side .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.2em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:8px; }}
-.side-by-side img {{ width:100%; border-radius:8px; border:1px solid var(--border); }}
-
-.panel-css {{ border-top:1px solid var(--border); }}
-.panel-css .card-head h2 {{ font-size:15px; }}
-.css-list {{ max-height:360px; overflow-y:auto; }}
+.diff-panel {{ display:flex; flex-direction:column; min-width:0; }}
+.diff-list {{ max-height:680px; overflow-y:auto; border:1px solid var(--border); border-radius:10px; }}
 .css-empty {{ padding:26px; font-family:'DM Mono',monospace; font-size:11px; color:#444; text-align:center; }}
-.diff-row {{ padding:14px 22px; border-bottom:1px solid #111; }}
+.diff-row {{ padding:12px 16px; border-bottom:1px solid #111; }}
 .diff-row.clickeable {{ cursor:pointer; transition:.15s; }}
 .diff-row.clickeable:hover {{ background:rgba(250,204,21,.05); }}
 .diff-row.activo {{ background:rgba(250,204,21,.08); }}
-.el-tag {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#000; border:1px solid var(--border); padding:2px 8px; border-radius:5px; margin-right:6px; }}
-.prop-tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; }}
-.valores {{ display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }}
+.fila-head {{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }}
+.num-badge {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#dc1e1e; min-width:18px; height:18px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; }}
+.el-tag {{ font-family:'DM Mono',monospace; font-size:11px; font-weight:700; color:#fff; }}
+.visual-nota {{ font-family:'DM Mono',monospace; font-size:10px; color:#f87171; }}
+.prop-tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; min-width:100px; display:inline-block; }}
+.valores {{ display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }}
 .val {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; padding:2px 8px; border-radius:5px; border:1px solid; }}
 .val.base {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }}
 .val.cand {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
 .arrow {{ color:#333; font-size:10px; }}
+
+.side-by-side {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 26px 26px; }}
+.side-by-side .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.2em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:8px; }}
+.side-by-side img {{ width:100%; border-radius:8px; border:1px solid var(--border); }}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Informe de Regresión Visual</h1>
-  <div class="meta"><span class="dot"></span> Comparación pixel a pixel + diferencias CSS estructurales · umbral {umbral}% de píxeles</div>
+  <div class="meta"><span class="dot"></span> Diferencias detectadas por elemento (div) · umbral {umbral}% de píxeles</div>
   {secciones}
 </div>
 <script>
@@ -89,7 +92,7 @@ function resaltar(pagina, idx) {{
   ctx.fillStyle = 'rgba(250,204,21,.15)'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.setLineDash([6, 3]); ctx.strokeRect(x, y, w, h);
   ctx.setLineDash([]);
-  const label = datos.propiedad || 'DIFF';
+  const label = datos.elemento || 'DIFF';
   ctx.font = 'bold 11px DM Mono, monospace';
   const tw = ctx.measureText(label).width + 10;
   const ly = y > 22 ? y - 22 : y + h + 4;
@@ -108,45 +111,59 @@ SECCION = """<div class="card">
     <span class="badge {clase}">{estado} · {pct}% píxeles</span>
   </div>
 
-  <div class="panel-master">
-    <span class="tag">Master Diff — recuadro rojo sobre la zona con diferencias</span>
-    <div class="img-checker" id="scroll-{pagina}">
-      <div class="img-wrap">
-        <img id="img-diff-{pagina}" src="{diff}">
-        <canvas id="canvas-{pagina}"></canvas>
+  <div class="panel-diff">
+    <div>
+      <span class="tag">Diferencias marcadas por elemento</span>
+      <div class="img-checker" id="scroll-{pagina}">
+        <div class="img-wrap">
+          <img id="img-diff-{pagina}" src="{diff}">
+          <canvas id="canvas-{pagina}"></canvas>
+        </div>
       </div>
+      {hint}
     </div>
-    {hint}
+    <div class="diff-panel">
+      <span class="tag">Diferencias detectadas ({cantidad})</span>
+      <div class="diff-list">{filas_css}</div>
+    </div>
   </div>
 
   <div class="side-by-side">
     <div><span class="tag">Versión base — esperado</span><img src="{base}"></div>
     <div><span class="tag">Versión candidata — actual</span><img src="{candidata}"></div>
   </div>
-
-  <div class="panel-css">
-    <div class="card-head"><div><span class="tag">// Análisis CSS</span><h2>Diferencias estructurales</h2></div></div>
-    <div class="css-list">{filas_css}</div>
-  </div>
 </div>"""
 
 FILA_CAMBIO = """<div class="diff-row clickeable" data-pagina="{pagina}" data-idx="{idx}" onclick="resaltar('{pagina}',{idx})">
-  <span class="el-tag">{elemento}</span><span class="prop-tag">{propiedad}</span>
-  <div class="valores">
-    <span class="val base">base: {base}</span><span class="arrow">→</span><span class="val cand">candidata: {candidata}</span>
-  </div>
+  <div class="fila-head"><span class="num-badge">{numero}</span><span class="el-tag">{elemento}</span></div>
+  {detalle}
 </div>"""
 
 FILA_AUSENTE = """<div class="diff-row" data-pagina="{pagina}" data-idx="{idx}">
-  <span class="el-tag">{elemento}</span><span class="prop-tag">{descripcion}</span>
+  <div class="fila-head"><span class="num-badge">—</span><span class="el-tag">{elemento}</span></div>
+  <span class="prop-tag">{descripcion}</span>
 </div>"""
 
 
+def _detalle_cambios(cambios_css):
+    if not cambios_css:
+        return '<span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>'
+    filas = "".join(
+        f'<div class="valores"><span class="prop-tag">{c["propiedad"]}</span>'
+        f'<span class="val base">{c["base"]}</span><span class="arrow">→</span>'
+        f'<span class="val cand">{c["candidata"]}</span></div>'
+        for c in cambios_css
+    )
+    return filas
+
+
 def _fila(pagina, idx, d):
-    if d["tipo"] == "cambio_css":
-        return FILA_CAMBIO.format(pagina=pagina, idx=idx, elemento=d["elemento"],
-                                   propiedad=d["propiedad"], base=d["base"], candidata=d["candidata"])
-    return FILA_AUSENTE.format(pagina=pagina, idx=idx, elemento=d["elemento"], descripcion=d["descripcion"])
+    if d["tipo"] == "ausente":
+        return FILA_AUSENTE.format(pagina=pagina, idx=idx, elemento=d["elemento"], descripcion=d["descripcion"])
+    return FILA_CAMBIO.format(
+        pagina=pagina, idx=idx, numero=d.get("numero", "—"), elemento=d["elemento"],
+        detalle=_detalle_cambios(d["cambios_css"]),
+    )
 
 
 def generar(resultados, capturas_base, capturas_candidata):
@@ -172,14 +189,15 @@ def generar(resultados, capturas_base, capturas_candidata):
         diffs = resultado.diferencias_css
         mapa_diffs_js[pagina] = diffs
         filas_css = "".join(_fila(pagina, i, d) for i, d in enumerate(diffs)) or \
-            '<div class="css-empty">Sin diferencias estructurales de CSS</div>'
-        hint = '<div class="hint">↖ Click en una diferencia de la lista para ubicarla sobre la imagen</div>' if diffs else ""
+            '<div class="css-empty">Sin diferencias detectadas</div>'
+        hint = '<div class="hint">↗ Click en una diferencia de la lista para ubicarla sobre la imagen</div>' if diffs else ""
 
         secciones.append(SECCION.format(
             pagina=pagina, titulo=pagina.capitalize(),
             clase="falla" if resultado.supera_umbral else "ok",
             estado="Diferencias detectadas" if resultado.supera_umbral else "Sin cambios",
             pct=resultado.porcentaje_diferencia,
+            cantidad=len(diffs),
             filas_css=filas_css, hint=hint, **nombres,
         ))
 

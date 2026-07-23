@@ -42,9 +42,17 @@ class TestRegresionVisual:
             allure.attach(archivo.read(), name=f"diff_{pagina}",
                           attachment_type=allure.attachment_type.PNG)
         if resultado.diferencias_css:
+            def _resumen_de(d):
+                if d.get("descripcion"):
+                    return d["descripcion"]
+                if d.get("cambios_css"):
+                    return "; ".join(
+                        f"{c['propiedad']} ({c['base']} → {c['candidata']})" for c in d["cambios_css"]
+                    )
+                return "diferencia visual (píxeles distintos en la zona del elemento)"
+
             resumen = "\n".join(
-                f"- {d['elemento']}: {d.get('propiedad', d.get('descripcion'))}"
-                for d in resultado.diferencias_css
+                f"- {d['elemento']}: {_resumen_de(d)}" for d in resultado.diferencias_css
             )
             allure.attach(resumen, name=f"diferencias_css_{pagina}",
                           attachment_type=allure.attachment_type.TEXT)
