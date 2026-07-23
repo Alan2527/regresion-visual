@@ -35,15 +35,7 @@ TAGS_A_INSPECCIONAR = [
 # realmente cambió (evita falsos positivos por redondeo de subpíxel).
 UMBRAL_GEOMETRIA_PX = 3
 
-# Propiedades CSS computadas adicionales que también se comparan por elemento
-# (más allá de ancho/alto/posición, que se comparan siempre de forma directa).
-PROPIEDADES_CSS = [
-    "font-size", "font-weight", "color", "background-color", "display", "opacity",
-]
-
 VENTANA = (1400, 1000)
-UMBRAL_PIXEL = 25        # diferencia RGB mínima para considerar un pixel cambiado
-UMBRAL_PORCENTAJE = 0.1  # % de píxeles cambiados tolerado antes de marcar la página
 
 DIR_CAPTURAS = os.getenv("DIR_CAPTURAS", "capturas")
 DIR_INFORME = os.getenv("DIR_INFORME", "informe")

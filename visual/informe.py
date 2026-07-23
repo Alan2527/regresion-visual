@@ -1,6 +1,7 @@
-"""Informe HTML de regresión visual: cada diferencia real se detecta por
-elemento (div) y se marca con un recuadro rojo numerado sobre la captura;
-la lista clickeable de diferencias se muestra a la derecha de la imagen.
+"""Informe HTML de regresión visual: cada elemento cuyo ancho, alto o posición
+cambió entre versiones se marca con un recuadro rojo numerado sobre la
+captura; la lista clickeable de diferencias se muestra a la derecha de la
+imagen. No hay comparación de píxeles, solo geometría de cada elemento.
 """
 import json
 import os
@@ -54,10 +55,7 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 .el-tag {{ font-family:'DM Mono',monospace; font-size:11px; font-weight:700; color:#fff; }}
 .tipo-tag {{ font-family:'DM Mono',monospace; font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:4px; border:1px solid; }}
 .tipo-tag.geometria {{ color:#eab308; background:rgba(234,179,8,.1); border-color:rgba(234,179,8,.3); }}
-.tipo-tag.cambio_css {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }}
-.tipo-tag.visual {{ color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }}
 .tipo-tag.ausente {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
-.visual-nota {{ font-family:'DM Mono',monospace; font-size:10px; color:#f87171; }}
 .prop-tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; min-width:100px; display:inline-block; }}
 .valores {{ display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }}
 .val {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; padding:2px 8px; border-radius:5px; border:1px solid; }}
@@ -73,7 +71,7 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 <body>
 <div class="wrap">
   <h1>Informe de Regresión Visual</h1>
-  <div class="meta"><span class="dot"></span> Diferencias detectadas por elemento (div) · umbral {umbral}% de píxeles</div>
+  <div class="meta"><span class="dot"></span> Comparación de ancho, alto y posición por elemento · tolerancia {umbral}px</div>
   {secciones}
 </div>
 <script>
@@ -113,7 +111,7 @@ function resaltar(pagina, idx) {{
 SECCION = """<div class="card">
   <div class="card-head">
     <div><span class="tag">// {pagina}</span><h2>{titulo}</h2></div>
-    <span class="badge {clase}">{estado} · {pct}% píxeles</span>
+    <span class="badge {clase}">{estado}</span>
   </div>
 
   <div class="panel-diff">
@@ -141,8 +139,6 @@ SECCION = """<div class="card">
 
 TIPO_LABELS = {
     "geometria": "Tamaño / posición",
-    "cambio_css": "Estilo",
-    "visual": "Visual",
     "ausente": "Ausente",
 }
 
@@ -157,14 +153,12 @@ FILA_AUSENTE = """<div class="diff-row" data-pagina="{pagina}" data-idx="{idx}">
 </div>"""
 
 
-def _detalle_cambios(cambios_css):
-    if not cambios_css:
-        return '<span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>'
+def _detalle_cambios(cambios):
     filas = "".join(
         f'<div class="valores"><span class="prop-tag">{c["propiedad"]}</span>'
         f'<span class="val base">{c["base"]}</span><span class="arrow">→</span>'
         f'<span class="val cand">{c["candidata"]}</span></div>'
-        for c in cambios_css
+        for c in cambios
     )
     return filas
 
@@ -175,7 +169,7 @@ def _fila(pagina, idx, d):
     return FILA_CAMBIO.format(
         pagina=pagina, idx=idx, numero=d.get("numero", "—"), elemento=d["elemento"],
         tipo=d["tipo"], tipo_label=TIPO_LABELS.get(d["tipo"], d["tipo"]),
-        detalle=_detalle_cambios(d["cambios_css"]),
+        detalle=_detalle_cambios(d["cambios"]),
     )
 
 
@@ -199,7 +193,7 @@ def generar(resultados, capturas_base, capturas_candidata):
             shutil.copy(origen, os.path.join(config.DIR_INFORME, destino))
             nombres[etiqueta] = destino
 
-        diffs = resultado.diferencias_css
+        diffs = resultado.diferencias
         mapa_diffs_js[pagina] = diffs
         filas_css = "".join(_fila(pagina, i, d) for i, d in enumerate(diffs)) or \
             '<div class="css-empty">Sin diferencias detectadas</div>'
@@ -207,14 +201,13 @@ def generar(resultados, capturas_base, capturas_candidata):
 
         secciones.append(SECCION.format(
             pagina=pagina, titulo=pagina.capitalize(),
-            clase="falla" if resultado.supera_umbral else "ok",
-            estado="Diferencias detectadas" if resultado.supera_umbral else "Sin cambios",
-            pct=resultado.porcentaje_diferencia,
+            clase="falla" if resultado.tiene_diferencias else "ok",
+            estado="Diferencias detectadas" if resultado.tiene_diferencias else "Sin cambios",
             cantidad=len(diffs),
             filas_css=filas_css, hint=hint, **nombres,
         ))
 
-    html = PLANTILLA.format(umbral=config.UMBRAL_PORCENTAJE, secciones="\n".join(secciones))
+    html = PLANTILLA.format(umbral=config.UMBRAL_GEOMETRIA_PX, secciones="\n".join(secciones))
     html = html.replace(
         "<script>",
         f"<script>\nwindow.__diffs = {json.dumps(mapa_diffs_js, ensure_ascii=False)};\n",

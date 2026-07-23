@@ -1,9 +1,10 @@
 """Regresión visual como suite de Pytest.
 
-Compara la versión base (standard_user) contra la candidata (problem_user),
-tanto a nivel de píxeles como de propiedades CSS estructurales por elemento.
-SauceDemo planta defectos visuales en problem_user, por lo que la detección
-de diferencias en inventario es el comportamiento esperado de la herramienta:
+Compara la versión base (standard_user) contra la candidata (problem_user)
+por geometría de cada elemento: ancho, alto y posición renderizados. No hay
+diff de píxeles. SauceDemo planta defectos visuales para problem_user (por
+ejemplo, imágenes rotas que colapsan de tamaño), por lo que la detección de
+diferencias en inventario es el comportamiento esperado de la herramienta:
 se documenta como xfail estricto.
 """
 import allure
@@ -41,20 +42,18 @@ class TestRegresionVisual:
         with open(resultado.imagen_diff, "rb") as archivo:
             allure.attach(archivo.read(), name=f"diff_{pagina}",
                           attachment_type=allure.attachment_type.PNG)
-        if resultado.diferencias_css:
+        if resultado.diferencias:
             def _resumen_de(d):
                 if d.get("descripcion"):
                     return d["descripcion"]
-                if d.get("cambios_css"):
-                    return "; ".join(
-                        f"{c['propiedad']} ({c['base']} → {c['candidata']})" for c in d["cambios_css"]
-                    )
-                return "diferencia visual (píxeles distintos en la zona del elemento)"
+                return "; ".join(
+                    f"{c['propiedad']} ({c['base']} → {c['candidata']})" for c in d["cambios"]
+                )
 
             resumen = "\n".join(
-                f"- {d['elemento']}: {_resumen_de(d)}" for d in resultado.diferencias_css
+                f"- {d['elemento']}: {_resumen_de(d)}" for d in resultado.diferencias
             )
-            allure.attach(resumen, name=f"diferencias_css_{pagina}",
+            allure.attach(resumen, name=f"diferencias_{pagina}",
                           attachment_type=allure.attachment_type.TEXT)
         return resultado
 
@@ -62,13 +61,13 @@ class TestRegresionVisual:
     @pytest.mark.xfail(reason="Defecto conocido: problem_user renderiza imágenes rotas en el catálogo", strict=True)
     def test_inventario(self, capturas, resultados_acumulados):
         resultado = self._comparar(capturas, resultados_acumulados, "inventario")
-        assert not resultado.supera_umbral, (
-            f"{resultado.porcentaje_diferencia}% de los píxeles difiere de la versión base"
+        assert not resultado.tiene_diferencias, (
+            f"{len(resultado.diferencias)} elementos difieren en ancho/alto/posición respecto a la versión base"
         )
 
     @allure.title("El carrito vacío se ve idéntico en ambas versiones")
     def test_carrito(self, capturas, resultados_acumulados):
         resultado = self._comparar(capturas, resultados_acumulados, "carrito")
-        assert not resultado.supera_umbral, (
-            f"{resultado.porcentaje_diferencia}% de los píxeles difiere de la versión base"
+        assert not resultado.tiene_diferencias, (
+            f"{len(resultado.diferencias)} elementos difieren en ancho/alto/posición respecto a la versión base"
         )

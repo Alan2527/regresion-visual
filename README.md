@@ -5,7 +5,7 @@
 ![Selenium](https://img.shields.io/badge/Selenium-4.x-green)
 ![Pillow](https://img.shields.io/badge/Pillow-10.x-purple)
 
-Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio, las compara **pixel a pixel** y también a nivel de **propiedades CSS computadas por elemento** (font-size, color, márgenes, dimensiones...), y genera un informe interactivo donde cada diferencia estructural se puede clickear para resaltarla sobre la captura.
+Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio y compara, elemento por elemento, su **ancho, alto y posición renderizados** (`getBoundingClientRect`), y genera un informe interactivo donde cada diferencia se puede clickear para resaltarla sobre la captura.
 
 📊 **[Ver el último informe en vivo →](https://alan2527.github.io/regresion-visual/)**
 
@@ -17,9 +17,8 @@ Herramienta de **regresión visual** construida desde cero: captura dos versione
 
 ## Qué demuestra este proyecto
 
-- **Diff de píxeles con doble umbral**: sensibilidad por pixel (evita falsos positivos por anti-aliasing) y tolerancia porcentual por página.
-- **Diff estructural de CSS**: para un set de elementos clave por página, extrae propiedades computadas (`getComputedStyle`) y su posición (`getBoundingClientRect`) en ambas versiones, y reporta qué cambió — no solo *que* algo cambió, sino *qué propiedad* y *con qué valores*.
-- **Resaltado interactivo**: cada diferencia de CSS es clickeable en el informe y dibuja un recuadro sobre la zona exacta de la imagen, usando la posición capturada del elemento.
+- **Diff estructural por geometría**: recorre automáticamente todos los divs, botones, imágenes, links, etc. de cada página y compara su ancho, alto y posición renderizados entre ambas versiones, con tolerancia en píxeles para evitar falsos positivos por redondeo — no un diff de píxeles genérico, sino *qué componente concreto* cambió de tamaño o se movió.
+- **Resaltado interactivo**: cada diferencia detectada es clickeable en el informe y dibuja un recuadro sobre la zona exacta de la imagen, usando la posición capturada del elemento.
 - **Informe publicado automáticamente**: cada push corre la comparación y publica el resultado en GitHub Pages, sin pasos manuales.
 - **Doble modo de uso**: como suite de Pytest (con adjuntos en Allure) o como herramienta CLI para pipelines (`python -m visual`, exit code 1 si hay diferencias).
 
@@ -39,8 +38,8 @@ pytest -m visual
 
 ```
 ├── visual/
-│   ├── capturador.py     # Login, captura de pantalla y extracción de estilos CSS por elemento
-│   ├── comparador.py     # Diff de píxeles + diff estructural de CSS
+│   ├── capturador.py     # Login, captura de pantalla y extracción de geometría por elemento
+│   ├── comparador.py     # Diff estructural de ancho, alto y posición por elemento
 │   ├── informe.py        # Informe HTML interactivo (resaltado por click)
 │   ├── config.py         # Usuarios, páginas, elementos a inspeccionar, umbrales
 │   └── __main__.py       # Modo CLI para pipelines
