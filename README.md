@@ -5,7 +5,7 @@
 ![Selenium](https://img.shields.io/badge/Selenium-4.x-green)
 ![Pillow](https://img.shields.io/badge/Pillow-10.x-purple)
 
-Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio y compara, elemento por elemento, su **ancho, alto y posición renderizados** (`getBoundingClientRect`), y genera un informe interactivo donde cada diferencia se puede clickear para resaltarla sobre la captura.
+Herramienta de **regresión visual** construida desde cero: captura dos versiones del mismo sitio y compara, elemento por elemento, **tamaño, posición, tipografía, color, visibilidad, apilamiento (z-index), interactividad (cursor/pointer-events), recorte de contenido (overflow) y texto**, y genera un informe interactivo donde cada diferencia se puede clickear para resaltarla sobre la captura.
 
 📊 **[Ver el último informe en vivo →](https://alan2527.github.io/regresion-visual/)**
 
@@ -17,7 +17,8 @@ Herramienta de **regresión visual** construida desde cero: captura dos versione
 
 ## Qué demuestra este proyecto
 
-- **Diff estructural por geometría**: recorre automáticamente todos los divs, botones, imágenes, links, etc. de cada página y compara su ancho, alto y posición renderizados entre ambas versiones, con tolerancia en píxeles para evitar falsos positivos por redondeo — no un diff de píxeles genérico, sino *qué componente concreto* cambió de tamaño o se movió.
+- **Diff estructural por elemento, no por píxel**: recorre automáticamente todos los divs, botones, imágenes, links, etc. de cada página y compara, uno por uno, ancho/alto/posición (`getBoundingClientRect`) y un set de propiedades CSS computadas — no un diff de imagen genérico, sino *qué componente concreto* y *qué le pasó*.
+- **9 categorías de diferencia**, cada una con su propio color en el informe: tamaño, posición, tipografía, color, visibilidad, apilamiento (z-index/position — un elemento tapado por otro), interactividad (cursor/pointer-events — un botón que dejó de responder), recorte (overflow/white-space — texto cortado por un contenedor) y contenido (texto que cambió). También detecta elementos ausentes o nuevos entre versiones.
 - **Resaltado interactivo**: cada diferencia detectada es clickeable en el informe y dibuja un recuadro sobre la zona exacta de la imagen, usando la posición capturada del elemento.
 - **Informe publicado automáticamente**: cada push corre la comparación y publica el resultado en GitHub Pages, sin pasos manuales.
 - **Doble modo de uso**: como suite de Pytest (con adjuntos en Allure) o como herramienta CLI para pipelines (`python -m visual`, exit code 1 si hay diferencias).

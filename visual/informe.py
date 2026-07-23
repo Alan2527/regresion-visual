@@ -1,7 +1,8 @@
-"""Informe HTML de regresión visual: cada elemento cuyo ancho, alto o posición
-cambió entre versiones se marca con un recuadro rojo numerado sobre la
-captura; la lista clickeable de diferencias se muestra a la derecha de la
-imagen. No hay comparación de píxeles, solo geometría de cada elemento.
+"""Informe HTML de regresión visual: cada elemento con diferencias reales
+(tamaño, posición, tipografía, color, visibilidad o contenido) se marca con
+un recuadro numerado sobre la captura, coloreado según la categoría; la
+lista clickeable de diferencias se muestra a la derecha de la imagen. No hay
+comparación de píxeles, todo se basa en datos reales del DOM.
 """
 import json
 import os
@@ -54,11 +55,22 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 .num-badge {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#dc1e1e; min-width:18px; height:18px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; }}
 .el-tag {{ font-family:'DM Mono',monospace; font-size:11px; font-weight:700; color:#fff; }}
 .tipo-tag {{ font-family:'DM Mono',monospace; font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:4px; border:1px solid; }}
-.tipo-tag.geometria {{ color:#eab308; background:rgba(234,179,8,.1); border-color:rgba(234,179,8,.3); }}
+.tipo-tag.tamano {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.3); }}
+.tipo-tag.posicion {{ color:#eab308; background:rgba(234,179,8,.1); border-color:rgba(234,179,8,.3); }}
+.tipo-tag.tipografia {{ color:#a78bfa; background:rgba(167,139,250,.1); border-color:rgba(167,139,250,.3); }}
+.tipo-tag.color {{ color:#f472b6; background:rgba(244,114,182,.1); border-color:rgba(244,114,182,.3); }}
+.tipo-tag.visibilidad {{ color:#38bdf8; background:rgba(56,189,248,.1); border-color:rgba(56,189,248,.3); }}
+.tipo-tag.apilamiento {{ color:#c084fc; background:rgba(168,85,247,.1); border-color:rgba(168,85,247,.3); }}
+.tipo-tag.interactividad {{ color:#facc15; background:rgba(250,204,21,.1); border-color:rgba(250,204,21,.3); }}
+.tipo-tag.recorte {{ color:#2dd4bf; background:rgba(45,212,191,.1); border-color:rgba(45,212,191,.3); }}
+.tipo-tag.contenido {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.3); }}
 .tipo-tag.ausente {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
+.tipo-tag.nuevo {{ color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }}
+.prop-row {{ margin-top:6px; }}
+.prop-cat {{ font-family:'DM Mono',monospace; font-size:8px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#555; display:block; margin-bottom:3px; }}
 .prop-tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; min-width:100px; display:inline-block; }}
-.valores {{ display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }}
-.val {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; padding:2px 8px; border-radius:5px; border:1px solid; }}
+.valores {{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }}
+.val {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; padding:2px 8px; border-radius:5px; border:1px solid; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }}
 .val.base {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }}
 .val.cand {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
 .arrow {{ color:#333; font-size:10px; }}
@@ -71,7 +83,7 @@ h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0
 <body>
 <div class="wrap">
   <h1>Informe de Regresión Visual</h1>
-  <div class="meta"><span class="dot"></span> Comparación de ancho, alto y posición por elemento · tolerancia {umbral}px</div>
+  <div class="meta"><span class="dot"></span> Tamaño, posición, tipografía, color, visibilidad, apilamiento, interactividad, recorte y contenido — por elemento · tolerancia {umbral}px</div>
   {secciones}
 </div>
 <script>
@@ -137,13 +149,22 @@ SECCION = """<div class="card">
   </div>
 </div>"""
 
-TIPO_LABELS = {
-    "geometria": "Tamaño / posición",
+CATEGORIA_LABELS = {
+    "tamano": "Tamaño",
+    "posicion": "Posición",
+    "tipografia": "Tipografía",
+    "color": "Color",
+    "visibilidad": "Visibilidad",
+    "apilamiento": "Apilamiento",
+    "interactividad": "Interactividad",
+    "recorte": "Recorte",
+    "contenido": "Contenido",
     "ausente": "Ausente",
+    "nuevo": "Nuevo",
 }
 
-FILA_CAMBIO = """<div class="diff-row clickeable" data-pagina="{pagina}" data-idx="{idx}" onclick="resaltar('{pagina}',{idx})">
-  <div class="fila-head"><span class="num-badge">{numero}</span><span class="el-tag">{elemento}</span><span class="tipo-tag {tipo}">{tipo_label}</span></div>
+FILA_CAMBIO = """<div class="diff-row {clickeable}" data-pagina="{pagina}" data-idx="{idx}" {onclick}>
+  <div class="fila-head"><span class="num-badge">{numero}</span><span class="el-tag">{elemento}</span>{badges}</div>
   {detalle}
 </div>"""
 
@@ -153,11 +174,17 @@ FILA_AUSENTE = """<div class="diff-row" data-pagina="{pagina}" data-idx="{idx}">
 </div>"""
 
 
+def _badges(categorias):
+    return "".join(
+        f'<span class="tipo-tag {cat}">{CATEGORIA_LABELS.get(cat, cat)}</span>' for cat in categorias
+    )
+
+
 def _detalle_cambios(cambios):
     filas = "".join(
-        f'<div class="valores"><span class="prop-tag">{c["propiedad"]}</span>'
-        f'<span class="val base">{c["base"]}</span><span class="arrow">→</span>'
-        f'<span class="val cand">{c["candidata"]}</span></div>'
+        f'<div class="prop-row"><span class="prop-cat">{CATEGORIA_LABELS.get(c["categoria"], c["categoria"])} · {c["propiedad"]}</span>'
+        f'<div class="valores"><span class="val base">{c["base"]}</span><span class="arrow">→</span>'
+        f'<span class="val cand">{c["candidata"]}</span></div></div>'
         for c in cambios
     )
     return filas
@@ -166,10 +193,15 @@ def _detalle_cambios(cambios):
 def _fila(pagina, idx, d):
     if d["tipo"] == "ausente":
         return FILA_AUSENTE.format(pagina=pagina, idx=idx, elemento=d["elemento"], descripcion=d["descripcion"])
+
+    detalle = _detalle_cambios(d["cambios"]) if d["cambios"] else \
+        f'<span class="prop-tag">{d.get("descripcion", "")}</span>'
+    clickeable = "clickeable" if d["rect"] else ""
+    onclick = f"onclick=\"resaltar('{pagina}',{idx})\"" if d["rect"] else ""
+
     return FILA_CAMBIO.format(
         pagina=pagina, idx=idx, numero=d.get("numero", "—"), elemento=d["elemento"],
-        tipo=d["tipo"], tipo_label=TIPO_LABELS.get(d["tipo"], d["tipo"]),
-        detalle=_detalle_cambios(d["cambios"]),
+        badges=_badges(d["categorias"]), detalle=detalle, clickeable=clickeable, onclick=onclick,
     )
 
 

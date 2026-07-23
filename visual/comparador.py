@@ -1,9 +1,21 @@
-"""Comparación entre versiones basada exclusivamente en geometría: para cada
-elemento real de la página (div, botón, imagen, link, etc. dentro del
-contenedor inspeccionado) se compara su ancho, alto y posición renderizados
-(getBoundingClientRect) entre la versión base y la candidata. No hay diff de
-píxeles — solo el elemento cuyo tamaño o posición realmente cambió se marca
-con un recuadro rojo numerado sobre la captura.
+"""Comparación entre versiones, elemento por elemento (div, botón, imagen,
+link, etc. dentro del contenedor inspeccionado). Cada diferencia se clasifica
+en una categoría concreta para que el informe distinga qué tipo de problema
+es, en vez de un genérico "algo cambió":
+
+- tamaño       → ancho/alto renderizados distintos
+- posición     → X/Y renderizados distintos
+- tipografia   → font-family, font-size, font-weight, text-align, subrayado
+- color        → color de texto, fondo o borde
+- visibilidad  → opacity, visibility, display (elemento oculto/mostrado)
+- apilamiento  → z-index/position distinto (puede quedar tapado por otro elemento)
+- interactividad → cursor/pointer-events (dejó de "parecer" o de ser clickeable)
+- recorte      → overflow/white-space (contenido cortado por el contenedor)
+- contenido    → cambió el texto directo del elemento
+- ausente      → el elemento estaba en la base y ya no está en la candidata
+- nuevo        → el elemento aparece en la candidata pero no estaba en la base
+
+No hay diff de píxeles: todo se basa en comparar los datos reales del DOM.
 """
 import os
 from dataclasses import dataclass, field
@@ -24,7 +36,20 @@ class ResultadoComparacion:
         return len(self.diferencias) > 0
 
 
-CAMPOS_GEOMETRIA = (("w", "ancho"), ("h", "alto"), ("x", "posición X"), ("y", "posición Y"))
+CAMPOS_TAMANO = (("w", "ancho"), ("h", "alto"))
+CAMPOS_POSICION = (("x", "posición X"), ("y", "posición Y"))
+
+COLOR_RECUADRO = {
+    "tamano": (220, 30, 30),
+    "posicion": (234, 140, 20),
+    "tipografia": (139, 92, 246),
+    "color": (236, 72, 153),
+    "visibilidad": (56, 189, 248),
+    "apilamiento": (168, 85, 247),
+    "interactividad": (250, 204, 21),
+    "recorte": (45, 212, 191),
+    "contenido": (96, 165, 250),
+}
 
 
 def _rect_valido(rect):
@@ -44,11 +69,45 @@ def _etiqueta_legible(info):
     return etiqueta
 
 
+def _cambios_de_elemento(en_base, en_candidata):
+    """Compara un mismo elemento entre versiones y devuelve la lista de
+    cambios encontrados, cada uno con su categoría."""
+    cambios = []
+    rect_base, rect_candidata = en_base["rect"], en_candidata["rect"]
+
+    for campo, nombre in CAMPOS_TAMANO:
+        delta = abs(rect_base[campo] - rect_candidata[campo])
+        if delta > config.UMBRAL_GEOMETRIA_PX:
+            cambios.append({"categoria": "tamano", "propiedad": nombre,
+                             "base": f'{rect_base[campo]}px', "candidata": f'{rect_candidata[campo]}px'})
+
+    for campo, nombre in CAMPOS_POSICION:
+        delta = abs(rect_base[campo] - rect_candidata[campo])
+        if delta > config.UMBRAL_GEOMETRIA_PX:
+            cambios.append({"categoria": "posicion", "propiedad": nombre,
+                             "base": f'{rect_base[campo]}px', "candidata": f'{rect_candidata[campo]}px'})
+
+    for categoria, propiedades in config.PROPIEDADES_CSS.items():
+        for prop in propiedades:
+            valor_base = en_base["props"].get(prop)
+            valor_candidata = en_candidata["props"].get(prop)
+            if valor_base != valor_candidata:
+                cambios.append({"categoria": categoria, "propiedad": prop,
+                                 "base": valor_base, "candidata": valor_candidata})
+
+    texto_base = (en_base.get("texto") or "").strip()
+    texto_candidata = (en_candidata.get("texto") or "").strip()
+    if texto_base != texto_candidata:
+        cambios.append({"categoria": "contenido", "propiedad": "texto",
+                         "base": texto_base or "(vacío)", "candidata": texto_candidata or "(vacío)"})
+
+    return cambios
+
+
 def comparar_elementos(elementos_base, elementos_candidata):
-    """Compara TODOS los elementos escaneados entre versiones por ancho, alto
-    y posición renderizados. Un elemento se marca como diferente si el delta
-    en cualquiera de esos cuatro campos supera config.UMBRAL_GEOMETRIA_PX,
-    o si directamente ya no está presente en la versión candidata.
+    """Compara TODOS los elementos escaneados entre versiones: tamaño,
+    posición, tipografía, color, visibilidad y contenido de texto. También
+    detecta elementos que desaparecieron o que son nuevos en la candidata.
     """
     diferencias = []
 
@@ -60,36 +119,48 @@ def comparar_elementos(elementos_base, elementos_candidata):
             diferencias.append({
                 "tipo": "ausente", "elemento": etiqueta, "ruta": ruta,
                 "descripcion": "El elemento ya no está presente en la versión candidata",
-                "rect": None, "cambios": [],
+                "rect": None, "cambios": [], "categorias": ["ausente"],
             })
             continue
 
-        rect_base, rect_candidata = en_base["rect"], en_candidata["rect"]
-        cambios = []
-        for campo, nombre in CAMPOS_GEOMETRIA:
-            delta = abs(rect_base[campo] - rect_candidata[campo])
-            if delta > config.UMBRAL_GEOMETRIA_PX:
-                cambios.append({
-                    "propiedad": nombre,
-                    "base": f'{rect_base[campo]}px',
-                    "candidata": f'{rect_candidata[campo]}px',
-                })
+        cambios = _cambios_de_elemento(en_base, en_candidata)
+        if not cambios:
+            continue
 
-        if cambios:
+        rect_candidata = en_candidata["rect"]
+        categorias = sorted({c["categoria"] for c in cambios})
+        diferencias.append({
+            "tipo": "cambio", "elemento": etiqueta, "ruta": ruta,
+            "rect": rect_candidata if _rect_valido(rect_candidata) else None,
+            "cambios": cambios, "categorias": categorias,
+        })
+
+    for ruta, en_candidata in elementos_candidata.items():
+        if ruta not in elementos_base:
+            etiqueta = _etiqueta_legible(en_candidata)
+            rect_candidata = en_candidata["rect"]
             diferencias.append({
-                "tipo": "geometria", "elemento": etiqueta, "ruta": ruta,
+                "tipo": "nuevo", "elemento": etiqueta, "ruta": ruta,
+                "descripcion": "El elemento no estaba en la versión base y aparece en la candidata",
                 "rect": rect_candidata if _rect_valido(rect_candidata) else None,
-                "cambios": cambios,
+                "cambios": [], "categorias": ["nuevo"],
             })
 
     return diferencias
 
 
+def _color_para(diferencia):
+    for categoria in diferencia["categorias"]:
+        if categoria in COLOR_RECUADRO:
+            return COLOR_RECUADRO[categoria]
+    return (220, 30, 30)
+
+
 def marcar_diferencias(candidata, diferencias):
-    """Dibuja un recuadro rojo numerado alrededor de cada elemento cuyo ancho,
-    alto o posición cambió, preservando los colores originales de la captura
-    (sin overlay sólido). El número se agrega a cada diferencia in-place para
-    correlacionarlo con la lista clickeable del informe.
+    """Dibuja un recuadro numerado alrededor de cada elemento con diferencias
+    reales (color según la categoría principal), preservando los colores
+    originales de la captura. El número se agrega a cada diferencia in-place
+    para correlacionarlo con la lista clickeable del informe.
     """
     marcada = candidata.copy()
     trazo = ImageDraw.Draw(marcada)
@@ -100,6 +171,7 @@ def marcar_diferencias(candidata, diferencias):
         numero += 1
         d["numero"] = numero
         rect = d["rect"]
+        color = _color_para(d)
         margen = 4
         caja = (
             max(0, rect["x"] - margen), max(0, rect["y"] - margen),
@@ -109,12 +181,12 @@ def marcar_diferencias(candidata, diferencias):
         for grosor in range(3):
             trazo.rectangle(
                 (caja[0] - grosor, caja[1] - grosor, caja[2] + grosor, caja[3] + grosor),
-                outline=(220, 30, 30),
+                outline=color,
             )
         texto = str(numero)
         ancho_etq, alto_etq = 20, 18
         ly = caja[1] - alto_etq if caja[1] - alto_etq > 0 else caja[1]
-        trazo.rectangle((caja[0], ly, caja[0] + ancho_etq, ly + alto_etq), fill=(220, 30, 30))
+        trazo.rectangle((caja[0], ly, caja[0] + ancho_etq, ly + alto_etq), fill=color)
         trazo.text((caja[0] + 6, ly + 3), texto, fill=(255, 255, 255))
     return marcada
 

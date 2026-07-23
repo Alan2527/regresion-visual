@@ -1,5 +1,6 @@
-"""Captura de pantallas y de la geometría (ancho, alto, posición) renderizada
-de cada elemento, para ambas 'versiones' del sitio."""
+"""Captura de pantallas y, por cada elemento, de su geometría renderizada
+(ancho, alto, posición), su texto y un set de propiedades CSS computadas
+(tipografía, color, visibilidad), para ambas 'versiones' del sitio."""
 import os
 
 from selenium import webdriver
@@ -55,34 +56,44 @@ function ruta(el, raiz) {
 const raiz = document.querySelector(arguments[0]);
 if (!raiz) return [];
 const tags = arguments[1];
+const propiedades = arguments[2];
 const elementos = Array.from(raiz.querySelectorAll(tags.join(',')));
 return elementos.map(el => {
   const rect = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const props = {};
+  propiedades.forEach(p => props[p] = cs.getPropertyValue(p));
+  // Solo el texto directo del elemento (no el de sus hijos), para no duplicar
+  // el mismo cambio de contenido en cada nivel del árbol.
+  let textoDirecto = '';
+  el.childNodes.forEach(n => { if (n.nodeType === 3) textoDirecto += n.textContent; });
   return {
     ruta: ruta(el, raiz),
     tag: el.tagName.toLowerCase(),
     id: el.id || '',
     clase: (typeof el.className === 'string') ? el.className : '',
-    texto: (el.textContent || '').trim().slice(0, 40),
+    texto: textoDirecto.trim().slice(0, 60),
     rect: {x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height)},
+    props: props,
   };
 });
 """
 
 
-def extraer_elementos(driver, contenedor_selector, tags):
+def extraer_elementos(driver, contenedor_selector, tags, propiedades_css):
     """Recorre TODOS los elementos (divs, botones, imágenes, links, etc.) dentro
     del contenedor indicado y extrae su posición/tamaño renderizado real
-    (getBoundingClientRect).
+    (getBoundingClientRect), su texto directo y un set de propiedades CSS
+    computadas.
 
     Cada elemento se identifica por una "ruta" estable (cadena de nth-of-type
     relativa al contenedor), lo que permite emparejar el mismo elemento entre
     la versión base y la candidata sin depender de una lista de selectores
     elegida a mano.
 
-    Devuelve {ruta: {"tag":..., "id":..., "clase":..., "texto":..., "rect": {...}}}.
+    Devuelve {ruta: {"tag":..., "id":..., "clase":..., "texto":..., "rect": {...}, "props": {...}}}.
     """
-    datos = driver.execute_script(_JS_EXTRAER_ELEMENTOS, contenedor_selector, tags)
+    datos = driver.execute_script(_JS_EXTRAER_ELEMENTOS, contenedor_selector, tags, propiedades_css)
     return {d["ruta"]: d for d in (datos or [])}
 
 
@@ -102,7 +113,8 @@ def capturar_version(usuario, etiqueta):
             driver.set_window_size(config.VENTANA[0], max(_altura_total(driver), config.VENTANA[1]))
 
             contenedor = config.CONTENEDORES.get(nombre, "body")
-            elementos = extraer_elementos(driver, contenedor, config.TAGS_A_INSPECCIONAR)
+            propiedades_planas = [p for lista in config.PROPIEDADES_CSS.values() for p in lista]
+            elementos = extraer_elementos(driver, contenedor, config.TAGS_A_INSPECCIONAR, propiedades_planas)
 
             archivo = os.path.join(destino, f"{nombre}.png")
             driver.save_screenshot(archivo)

@@ -32,8 +32,26 @@ TAGS_A_INSPECCIONAR = [
 ]
 
 # Tolerancia en píxeles antes de considerar que un ancho/alto/posición
-# realmente cambió (evita falsos positivos por redondeo de subpíxel).
-UMBRAL_GEOMETRIA_PX = 3
+# realmente cambió. En 0: cualquier diferencia de tamaño o posición se marca.
+UMBRAL_GEOMETRIA_PX = 0
+
+# Propiedades CSS computadas que se comparan por elemento, agrupadas por
+# categoría (la categoría es la que se muestra como etiqueta en el informe).
+PROPIEDADES_CSS = {
+    "tipografia": ["font-family", "font-size", "font-weight", "text-align", "text-decoration-line"],
+    "color": ["color", "background-color", "border-color"],
+    "visibilidad": ["opacity", "visibility", "display"],
+    # Orden de apilamiento: un z-index/position distinto puede hacer que un
+    # elemento quede tapado por otro aunque nada más haya cambiado.
+    "apilamiento": ["z-index", "position"],
+    # Interactividad: un botón/link que dejó de ser clickeable (cursor
+    # default en vez de pointer, o pointer-events desactivado) sin que se
+    # note a simple vista.
+    "interactividad": ["cursor", "pointer-events"],
+    # Recorte de contenido: un contenedor que se achica puede cortar texto o
+    # imágenes por overflow sin que el elemento cambie de tamaño él mismo.
+    "recorte": ["overflow", "overflow-x", "overflow-y", "text-overflow", "white-space"],
+}
 
 VENTANA = (1400, 1000)
 
