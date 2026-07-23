@@ -37,11 +37,22 @@ def comparar_pixeles(pagina, ruta_base, ruta_candidata):
     total = mascara.width * mascara.height
     porcentaje = round(pixeles_cambiados * 100.0 / total, 3)
 
+    # Conserva los colores originales de la captura: solo se dibuja un
+    # recuadro rojo alrededor de la zona donde hay diferencias, sin pintar
+    # los píxeles por encima (a diferencia de un overlay de máscara sólida).
     marcada = candidata.copy()
-    rojo = Image.new("RGB", marcada.size, (220, 30, 30))
-    marcada = Image.composite(rojo, marcada, mascara)
     if bbox := mascara.getbbox():
-        ImageDraw.Draw(marcada).rectangle(bbox, outline=(220, 30, 30), width=4)
+        trazo = ImageDraw.Draw(marcada)
+        margen = 6
+        caja = (
+            max(0, bbox[0] - margen), max(0, bbox[1] - margen),
+            min(marcada.width, bbox[2] + margen), min(marcada.height, bbox[3] + margen),
+        )
+        for grosor in range(4):
+            trazo.rectangle(
+                (caja[0] - grosor, caja[1] - grosor, caja[2] + grosor, caja[3] + grosor),
+                outline=(220, 30, 30),
+            )
 
     os.makedirs(os.path.join(config.DIR_CAPTURAS, "diff"), exist_ok=True)
     ruta_diff = os.path.join(config.DIR_CAPTURAS, "diff", f"{pagina}.png")

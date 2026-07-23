@@ -1,6 +1,5 @@
 """Informe HTML de regresión visual: diff de imagen + diferencias CSS estructurales,
 con panel interactivo para resaltar cada diferencia sobre la captura.
-Estética inspirada en el motor de VRT de QAVision (github.com/Alan2527/QAVision).
 """
 import json
 import os
@@ -13,7 +12,7 @@ PLANTILLA = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Regresión Visual — Informe</title>
+<title>Informe de Regresión Visual</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root {{ --green:#10b981; --surface:#0d0d0d; --border:#1a1a1a; --text:#e8e8e8; }}
@@ -22,9 +21,7 @@ body {{ font-family:'DM Sans',sans-serif; background:#000; color:var(--text); }}
 .font-title {{ font-family:'Syne',sans-serif; }}
 .font-mono {{ font-family:'DM Mono',monospace; }}
 .wrap {{ max-width:1280px; margin:0 auto; padding:48px 32px; }}
-.kicker {{ font-family:'DM Mono',monospace; font-size:11px; color:var(--green); letter-spacing:.3em; text-transform:uppercase; font-weight:700; }}
-h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:10px 0 6px; letter-spacing:-0.01em; }}
-h1 span {{ color:#666; }}
+h1 {{ font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0 0 6px; letter-spacing:-0.01em; }}
 .meta {{ font-family:'DM Mono',monospace; font-size:12px; color:#666; display:flex; align-items:center; gap:8px; margin-bottom:34px; }}
 .dot {{ width:8px; height:8px; border-radius:50%; background:var(--green); }}
 .card {{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:22px; }}
@@ -34,20 +31,26 @@ h1 span {{ color:#666; }}
 .badge {{ font-family:'DM Mono',monospace; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; padding:6px 14px; border-radius:8px; border:1px solid; }}
 .badge.ok {{ color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }}
 .badge.falla {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.3); }}
-.grid-page {{ display:grid; grid-template-columns:2fr 1fr; gap:0; }}
-@media (max-width:900px) {{ .grid-page {{ grid-template-columns:1fr; }} }}
-.panel-diff {{ padding:20px; border-right:1px solid var(--border); }}
+
+.panel-master {{ padding:26px; }}
+.panel-master .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.25em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:12px; text-align:center; }}
 .img-checker {{ background-image:linear-gradient(45deg,#0a0a0a 25%,transparent 25%),linear-gradient(-45deg,#0a0a0a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#0a0a0a 75%),linear-gradient(-45deg,transparent 75%,#0a0a0a 75%);
-  background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; border-radius:10px; overflow:auto; max-height:520px; position:relative; border:1px solid var(--border); }}
+  background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; border-radius:10px; overflow:auto; max-height:640px; position:relative; border:1px solid var(--border); margin:0 auto; max-width:820px; }}
 .img-wrap {{ position:relative; }}
 .img-wrap img {{ width:100%; display:block; }}
 .img-wrap canvas {{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }}
-.hint {{ font-family:'DM Mono',monospace; font-size:9px; color:#eab308; margin-top:10px; }}
-.panel-css {{ display:flex; flex-direction:column; }}
-.css-list {{ overflow-y:auto; max-height:560px; }}
+.hint {{ font-family:'DM Mono',monospace; font-size:9px; color:#eab308; margin-top:10px; text-align:center; }}
+
+.side-by-side {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 26px 26px; }}
+.side-by-side .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.2em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:8px; }}
+.side-by-side img {{ width:100%; border-radius:8px; border:1px solid var(--border); }}
+
+.panel-css {{ border-top:1px solid var(--border); }}
+.panel-css .card-head h2 {{ font-size:15px; }}
+.css-list {{ max-height:360px; overflow-y:auto; }}
 .css-empty {{ padding:26px; font-family:'DM Mono',monospace; font-size:11px; color:#444; text-align:center; }}
-.diff-row {{ padding:14px 18px; border-bottom:1px solid #111; cursor:default; transition:.15s; }}
-.diff-row.clickeable {{ cursor:pointer; }}
+.diff-row {{ padding:14px 22px; border-bottom:1px solid #111; }}
+.diff-row.clickeable {{ cursor:pointer; transition:.15s; }}
 .diff-row.clickeable:hover {{ background:rgba(250,204,21,.05); }}
 .diff-row.activo {{ background:rgba(250,204,21,.08); }}
 .el-tag {{ font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#000; border:1px solid var(--border); padding:2px 8px; border-radius:5px; margin-right:6px; }}
@@ -57,23 +60,13 @@ h1 span {{ color:#666; }}
 .val.base {{ color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }}
 .val.cand {{ color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }}
 .arrow {{ color:#333; font-size:10px; }}
-.side-by-side {{ display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:20px; border-top:1px solid var(--border); }}
-.side-by-side .tag {{ font-family:'DM Mono',monospace; font-size:9px; color:#666; letter-spacing:.2em; text-transform:uppercase; font-weight:700; display:block; margin-bottom:8px; }}
-.side-by-side img {{ width:100%; border-radius:8px; border:1px solid var(--border); }}
-.footer {{ font-family:'DM Mono',monospace; font-size:10px; color:#444; text-align:center; padding:30px 0 10px; }}
-.footer a {{ color:var(--green); text-decoration:none; }}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <span class="kicker">Regresión Visual · Motor propio (Selenium + Pillow)</span>
-  <h1>Informe de <span>Regresión</span></h1>
+  <h1>Informe de Regresión Visual</h1>
   <div class="meta"><span class="dot"></span> Comparación pixel a pixel + diferencias CSS estructurales · umbral {umbral}% de píxeles</div>
   {secciones}
-  <div class="footer">
-    Generado automáticamente · inspirado en el motor VRT de
-    <a href="https://github.com/Alan2527/QAVision" target="_blank">QAVision</a>
-  </div>
 </div>
 <script>
 function resaltar(pagina, idx) {{
@@ -114,23 +107,26 @@ SECCION = """<div class="card">
     <div><span class="tag">// {pagina}</span><h2>{titulo}</h2></div>
     <span class="badge {clase}">{estado} · {pct}% píxeles</span>
   </div>
-  <div class="grid-page">
-    <div class="panel-diff">
-      <div class="img-checker" id="scroll-{pagina}">
-        <div class="img-wrap">
-          <img id="img-diff-{pagina}" src="{diff}">
-          <canvas id="canvas-{pagina}"></canvas>
-        </div>
+
+  <div class="panel-master">
+    <span class="tag">Master Diff — recuadro rojo sobre la zona con diferencias</span>
+    <div class="img-checker" id="scroll-{pagina}">
+      <div class="img-wrap">
+        <img id="img-diff-{pagina}" src="{diff}">
+        <canvas id="canvas-{pagina}"></canvas>
       </div>
-      {hint}
     </div>
-    <div class="panel-css">
-      <div class="css-list">{filas_css}</div>
-    </div>
+    {hint}
   </div>
+
   <div class="side-by-side">
     <div><span class="tag">Versión base — esperado</span><img src="{base}"></div>
     <div><span class="tag">Versión candidata — actual</span><img src="{candidata}"></div>
+  </div>
+
+  <div class="panel-css">
+    <div class="card-head"><div><span class="tag">// Análisis CSS</span><h2>Diferencias estructurales</h2></div></div>
+    <div class="css-list">{filas_css}</div>
   </div>
 </div>"""
 
@@ -177,7 +173,7 @@ def generar(resultados, capturas_base, capturas_candidata):
         mapa_diffs_js[pagina] = diffs
         filas_css = "".join(_fila(pagina, i, d) for i, d in enumerate(diffs)) or \
             '<div class="css-empty">Sin diferencias estructurales de CSS</div>'
-        hint = '<div class="hint">↖ Click en una diferencia para ubicarla sobre la imagen</div>' if diffs else ""
+        hint = '<div class="hint">↖ Click en una diferencia de la lista para ubicarla sobre la imagen</div>' if diffs else ""
 
         secciones.append(SECCION.format(
             pagina=pagina, titulo=pagina.capitalize(),
