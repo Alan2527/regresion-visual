@@ -39,9 +39,14 @@ h1 { font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0 
 .diff-row.clickeable { cursor:pointer; transition:.15s; }
 .diff-row.clickeable:hover { background:rgba(250,204,21,.05); }
 .diff-row.activo { background:rgba(250,204,21,.08); }
-.fila-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.fila-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
 .num-badge { font-family:'DM Mono',monospace; font-size:10px; font-weight:700; color:#fff; background:#dc1e1e; min-width:18px; height:18px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; }
 .el-tag { font-family:'DM Mono',monospace; font-size:11px; font-weight:700; color:#fff; }
+.tipo-tag { font-family:'DM Mono',monospace; font-size:8px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 6px; border-radius:4px; border:1px solid; }
+.tipo-tag.geometria { color:#eab308; background:rgba(234,179,8,.1); border-color:rgba(234,179,8,.3); }
+.tipo-tag.cambio_css { color:#60a5fa; background:rgba(96,165,250,.1); border-color:rgba(96,165,250,.25); }
+.tipo-tag.visual { color:var(--green); background:rgba(16,185,129,.1); border-color:rgba(16,185,129,.3); }
+.tipo-tag.ausente { color:#f87171; background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.25); }
 .visual-nota { font-family:'DM Mono',monospace; font-size:10px; color:#f87171; }
 .prop-tag { font-family:'DM Mono',monospace; font-size:9px; color:#666; min-width:100px; display:inline-block; }
 .valores { display:flex; align-items:center; gap:8px; margin-top:5px; flex-wrap:wrap; }
@@ -77,10 +82,88 @@ h1 { font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0 
       <div class="hint">↗ Click en una diferencia de la lista para ubicarla sobre la imagen</div>
     </div>
     <div class="diff-panel">
-      <span class="tag">Diferencias detectadas (1)</span>
+      <span class="tag">Diferencias detectadas (27)</span>
       <div class="diff-list"><div class="diff-row clickeable" data-pagina="inventario" data-idx="0" onclick="resaltar('inventario',0)">
-  <div class="fila-head"><span class="num-badge">1</span><span class="el-tag">Imagen — producto 1</span></div>
-  <div class="valores"><span class="prop-tag">width</span><span class="val base">158.656px</span><span class="arrow">→</span><span class="val cand">261.531px</span></div>
+  <div class="fila-head"><span class="num-badge">1</span><span class="el-tag">div "Sauce Labs Backpackcarry.allTheThings() "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="1" onclick="resaltar('inventario',1)">
+  <div class="fila-head"><span class="num-badge">2</span><span class="el-tag">div#inventory_container "Sauce Labs Backpackcarry.allTheThings() "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="2" onclick="resaltar('inventario',2)">
+  <div class="fila-head"><span class="num-badge">3</span><span class="el-tag">div.inventory_list "Sauce Labs Backpackcarry.allTheThings() "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="3" onclick="resaltar('inventario',3)">
+  <div class="fila-head"><span class="num-badge">4</span><span class="el-tag">div.inventory_item "Sauce Labs Backpackcarry.allTheThings() "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="4" onclick="resaltar('inventario',4)">
+  <div class="fila-head"><span class="num-badge">5</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="5" onclick="resaltar('inventario',5)">
+  <div class="fila-head"><span class="num-badge">6</span><span class="el-tag">a#item_4_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="6" onclick="resaltar('inventario',6)">
+  <div class="fila-head"><span class="num-badge">7</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="7" onclick="resaltar('inventario',7)">
+  <div class="fila-head"><span class="num-badge">8</span><span class="el-tag">div.inventory_item "Sauce Labs Bike LightA red light isn't t"</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="8" onclick="resaltar('inventario',8)">
+  <div class="fila-head"><span class="num-badge">9</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="9" onclick="resaltar('inventario',9)">
+  <div class="fila-head"><span class="num-badge">10</span><span class="el-tag">a#item_0_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="10" onclick="resaltar('inventario',10)">
+  <div class="fila-head"><span class="num-badge">11</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="11" onclick="resaltar('inventario',11)">
+  <div class="fila-head"><span class="num-badge">12</span><span class="el-tag">div.inventory_item "Sauce Labs Bolt T-ShirtGet your testing "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="12" onclick="resaltar('inventario',12)">
+  <div class="fila-head"><span class="num-badge">13</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="13" onclick="resaltar('inventario',13)">
+  <div class="fila-head"><span class="num-badge">14</span><span class="el-tag">a#item_1_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="14" onclick="resaltar('inventario',14)">
+  <div class="fila-head"><span class="num-badge">15</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="15" onclick="resaltar('inventario',15)">
+  <div class="fila-head"><span class="num-badge">16</span><span class="el-tag">div.inventory_item "Sauce Labs Fleece JacketIt's not every d"</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="16" onclick="resaltar('inventario',16)">
+  <div class="fila-head"><span class="num-badge">17</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="17" onclick="resaltar('inventario',17)">
+  <div class="fila-head"><span class="num-badge">18</span><span class="el-tag">a#item_5_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="18" onclick="resaltar('inventario',18)">
+  <div class="fila-head"><span class="num-badge">19</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="19" onclick="resaltar('inventario',19)">
+  <div class="fila-head"><span class="num-badge">20</span><span class="el-tag">div.inventory_item "Sauce Labs OnesieRib snap infant onesie "</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="20" onclick="resaltar('inventario',20)">
+  <div class="fila-head"><span class="num-badge">21</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="21" onclick="resaltar('inventario',21)">
+  <div class="fila-head"><span class="num-badge">22</span><span class="el-tag">a#item_2_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="22" onclick="resaltar('inventario',22)">
+  <div class="fila-head"><span class="num-badge">23</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="23" onclick="resaltar('inventario',23)">
+  <div class="fila-head"><span class="num-badge">24</span><span class="el-tag">div.inventory_item "Test.allTheThings() T-Shirt (Red)This cl"</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="24" onclick="resaltar('inventario',24)">
+  <div class="fila-head"><span class="num-badge">25</span><span class="el-tag">div.inventory_item_img</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="25" onclick="resaltar('inventario',25)">
+  <div class="fila-head"><span class="num-badge">26</span><span class="el-tag">a#item_3_img_link</span><span class="tipo-tag visual">Visual</span></div>
+  <span class="visual-nota">Diferencia visual detectada (píxeles distintos en esta zona)</span>
+</div><div class="diff-row clickeable" data-pagina="inventario" data-idx="26" onclick="resaltar('inventario',26)">
+  <div class="fila-head"><span class="num-badge">27</span><span class="el-tag">img.inventory_item_img</span><span class="tipo-tag geometria">Tamaño / posición</span></div>
+  <div class="valores"><span class="prop-tag">ancho</span><span class="val base">159px</span><span class="arrow">→</span><span class="val cand">262px</span></div>
 </div></div>
     </div>
   </div>
@@ -120,7 +203,7 @@ h1 { font-family:'Syne',sans-serif; font-size:2.4rem; font-weight:800; margin:0 
 </div>
 </div>
 <script>
-window.__diffs = {"inventario": [{"tipo": "cambio_css", "elemento": "Imagen — producto 1", "selector": ".inventory_item:nth-of-type(1) .inventory_item_img img", "rect": {"h": 238, "w": 261.53125, "x": 171, "y": 155}, "cambios_css": [{"propiedad": "width", "base": "158.656px", "candidata": "261.531px"}], "numero": 1}], "carrito": []};
+window.__diffs = {"inventario": [{"tipo": "visual", "elemento": "div \"Sauce Labs Backpackcarry.allTheThings() \"", "ruta": "div:nth-of-type(1)", "rect": {"h": 826, "w": 1400, "x": 0, "y": 114}, "cambios_css": [], "numero": 1}, {"tipo": "visual", "elemento": "div#inventory_container \"Sauce Labs Backpackcarry.allTheThings() \"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1)", "rect": {"h": 826, "w": 1400, "x": 0, "y": 114}, "cambios_css": [], "numero": 2}, {"tipo": "visual", "elemento": "div.inventory_list \"Sauce Labs Backpackcarry.allTheThings() \"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)", "rect": {"h": 786, "w": 1090, "x": 155, "y": 154}, "cambios_css": [], "numero": 3}, {"tipo": "visual", "elemento": "div.inventory_item \"Sauce Labs Backpackcarry.allTheThings() \"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)", "rect": {"h": 240, "w": 505, "x": 170, "y": 154}, "cambios_css": [], "numero": 4}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 155}, "cambios_css": [], "numero": 5}, {"tipo": "visual", "elemento": "a#item_4_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 155}, "cambios_css": [], "numero": 6}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 171, "y": 155}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 7}, {"tipo": "visual", "elemento": "div.inventory_item \"Sauce Labs Bike LightA red light isn't t\"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2)", "rect": {"h": 240, "w": 505, "x": 725, "y": 154}, "cambios_css": [], "numero": 8}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 155}, "cambios_css": [], "numero": 9}, {"tipo": "visual", "elemento": "a#item_0_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 155}, "cambios_css": [], "numero": 10}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 726, "y": 155}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 11}, {"tipo": "visual", "elemento": "div.inventory_item \"Sauce Labs Bolt T-ShirtGet your testing \"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3)", "rect": {"h": 240, "w": 505, "x": 170, "y": 406}, "cambios_css": [], "numero": 12}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 407}, "cambios_css": [], "numero": 13}, {"tipo": "visual", "elemento": "a#item_1_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 407}, "cambios_css": [], "numero": 14}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 171, "y": 407}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 15}, {"tipo": "visual", "elemento": "div.inventory_item \"Sauce Labs Fleece JacketIt's not every d\"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4)", "rect": {"h": 240, "w": 505, "x": 725, "y": 406}, "cambios_css": [], "numero": 16}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 407}, "cambios_css": [], "numero": 17}, {"tipo": "visual", "elemento": "a#item_5_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 407}, "cambios_css": [], "numero": 18}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 726, "y": 407}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 19}, {"tipo": "visual", "elemento": "div.inventory_item \"Sauce Labs OnesieRib snap infant onesie \"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5)", "rect": {"h": 240, "w": 505, "x": 170, "y": 658}, "cambios_css": [], "numero": 20}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 659}, "cambios_css": [], "numero": 21}, {"tipo": "visual", "elemento": "a#item_2_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 171, "y": 659}, "cambios_css": [], "numero": 22}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(5) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 171, "y": 659}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 23}, {"tipo": "visual", "elemento": "div.inventory_item \"Test.allTheThings() T-Shirt (Red)This cl\"", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(6)", "rect": {"h": 240, "w": 505, "x": 725, "y": 658}, "cambios_css": [], "numero": 24}, {"tipo": "visual", "elemento": "div.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(6) > div:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 659}, "cambios_css": [], "numero": 25}, {"tipo": "visual", "elemento": "a#item_3_img_link", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(6) > div:nth-of-type(1) > a:nth-of-type(1)", "rect": {"h": 238, "w": 150, "x": 726, "y": 659}, "cambios_css": [], "numero": 26}, {"tipo": "geometria", "elemento": "img.inventory_item_img", "ruta": "div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(6) > div:nth-of-type(1) > a:nth-of-type(1) > img:nth-of-type(1)", "rect": {"h": 238, "w": 262, "x": 726, "y": 659}, "cambios_css": [{"propiedad": "ancho", "base": "159px", "candidata": "262px"}], "numero": 27}], "carrito": []};
 
 function resaltar(pagina, idx) {
   const datos = window.__diffs[pagina][idx];
